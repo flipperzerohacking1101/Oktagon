@@ -1,0 +1,847 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800;900&family=DM+Mono:wght@400;500&display=swap');
+
+:root {
+    --background: #090d14;
+    --panel: #111b27;
+    --panel-light: #192635;
+    --border: #29394a;
+    --text: #edf3f8;
+    --muted: #8b9aaa;
+    --lime: #d8ff3e;
+    --red: #ff594f;
+    --blue: #46a5ff;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background: var(--background);
+    color: var(--text);
+    font-family: 'Barlow Condensed', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+button,
+select,
+input {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+    color: var(--text);
+    background: var(--panel-light);
+    border: 1px solid var(--border);
+    padding: 14px 20px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    transition: 0.2s ease;
+}
+
+button:hover {
+    border-color: var(--lime);
+    transform: translateY(-2px);
+}
+
+button:active {
+    transform: scale(0.98);
+}
+
+button.primary {
+    background: var(--lime);
+    color: #10150a;
+    border-color: var(--lime);
+}
+
+button.primary:hover {
+    background: #e7ff81;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* HEADER */
+
+.topbar {
+    height: 72px;
+    padding: 0 5%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #1d2935;
+    background: #090d14;
+    position: relative;
+    z-index: 10;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.logo > span {
+    width: 38px;
+    height: 38px;
+    border: 2px solid var(--lime);
+    color: var(--lime);
+    display: grid;
+    place-items: center;
+    font-size: 27px;
+    font-weight: 900;
+    transform: skew(-8deg);
+}
+
+.logo h2 {
+    font-size: 20px;
+    letter-spacing: 4px;
+}
+
+.logo small {
+    display: block;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 8px;
+    letter-spacing: 2px;
+}
+
+.status {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+}
+
+.status-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    background: var(--lime);
+    border-radius: 50%;
+    margin-right: 8px;
+    box-shadow: 0 0 10px var(--lime);
+}
+
+/* SCREENS */
+
+.screen {
+    width: min(1450px, 100%);
+    margin: auto;
+    padding: 40px 5%;
+    min-height: calc(100vh - 72px);
+}
+
+.screen-header {
+    display: flex;
+    align-items: center;
+    gap: 25px;
+    margin-bottom: 30px;
+}
+
+.screen-header h1 {
+    font-size: 43px;
+    line-height: 1;
+    font-weight: 900;
+}
+
+.eyebrow {
+    color: var(--lime);
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+}
+
+.back-button {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+}
+
+/* MAIN MENU */
+
+.hero {
+    display: grid;
+    grid-template-columns: 0.85fr 1.15fr;
+    align-items: center;
+    min-height: 690px;
+    overflow: hidden;
+}
+
+.hero-content {
+    position: relative;
+    z-index: 2;
+}
+
+.hero-content h1 {
+    font-size: clamp(75px, 10vw, 135px);
+    font-weight: 900;
+    line-height: 0.79;
+    letter-spacing: -3px;
+    margin: 20px 0;
+}
+
+.hero-content h1 span {
+    color: var(--lime);
+}
+
+.description {
+    color: #a8b5c2;
+    font-size: 20px;
+    line-height: 1.4;
+    margin-bottom: 30px;
+}
+
+.menu-buttons {
+    display: grid;
+    gap: 10px;
+    width: min(340px, 100%);
+}
+
+.menu-buttons button {
+    text-align: left;
+    padding: 17px 20px;
+    font-size: 14px;
+    background: #111b27;
+}
+
+.menu-buttons button.primary {
+    background: var(--lime);
+}
+
+.hero-visual {
+    height: 580px;
+    position: relative;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background:
+        radial-gradient(ellipse at center, #1a2939 0%, transparent 70%);
+}
+
+.octagon-decoration {
+    width: min(42vw, 520px);
+    aspect-ratio: 1;
+    border: 12px solid #263747;
+    outline: 2px solid #53697b;
+    transform: rotate(22.5deg);
+    clip-path: polygon(
+        29% 0,
+        71% 0,
+        100% 29%,
+        100% 71%,
+        71% 100%,
+        29% 100%,
+        0 71%,
+        0 29%
+    );
+    box-shadow:
+        0 0 80px #b0d83e20,
+        inset 0 0 80px #000;
+    animation: ring-glow 4s ease-in-out infinite;
+}
+
+@keyframes ring-glow {
+    50% {
+        filter: brightness(1.5);
+    }
+}
+
+.fighter-silhouette {
+    position: absolute;
+    width: 105px;
+    height: 255px;
+    animation: fighter-idle 2.5s ease-in-out infinite;
+    filter: drop-shadow(0 15px 15px #0009);
+}
+
+.fighter-one {
+    left: 27%;
+    top: 30%;
+}
+
+.fighter-two {
+    right: 24%;
+    top: 30%;
+    transform: scaleX(-1);
+    animation-delay: -1s;
+}
+
+.fighter-silhouette::before {
+    content: "";
+    position: absolute;
+    width: 50px;
+    height: 55px;
+    background: #b87e60;
+    border-radius: 45%;
+    top: 0;
+    left: 27px;
+    border: 5px solid #172331;
+}
+
+.fighter-silhouette::after {
+    content: "";
+    position: absolute;
+    width: 85px;
+    height: 105px;
+    top: 56px;
+    left: 10px;
+    background: linear-gradient(90deg, #263c50, #567084);
+    clip-path: polygon(20% 0, 80% 0, 100% 100%, 0 100%);
+}
+
+.fighter-two::after {
+    background: linear-gradient(90deg, #652b34, #bd5149);
+}
+
+@keyframes fighter-idle {
+    50% {
+        margin-top: -12px;
+    }
+}
+
+/* FIGHTER SELECTION */
+
+.selection-layout {
+    display: grid;
+    grid-template-columns: 1.4fr 0.8fr;
+    gap: 20px;
+}
+
+.fighter-selection,
+.fighter-details,
+.settings-panel {
+    background: linear-gradient(145deg, #121e2b, #0e1620);
+    border: 1px solid var(--border);
+    padding: 20px;
+}
+
+.section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 15px;
+    margin-bottom: 15px;
+}
+
+.section-heading h2 {
+    font-size: 20px;
+    letter-spacing: 1px;
+}
+
+.section-heading span {
+    color: var(--lime);
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+}
+
+.fighter-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    max-height: 590px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.fighter-card {
+    text-align: left;
+    background: #172331;
+    padding: 9px;
+    border: 1px solid #2d4052;
+    min-width: 0;
+}
+
+.fighter-card:hover {
+    background: #233446;
+}
+
+.fighter-card.selected {
+    border: 2px solid var(--lime);
+    padding: 8px;
+}
+
+.fighter-card strong {
+    display: block;
+    font-size: 16px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fighter-card small {
+    display: block;
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    color: #9babb9;
+    margin-top: 4px;
+}
+
+.fighter-card .style {
+    color: var(--lime);
+    font-size: 9px;
+    margin-top: 7px;
+}
+
+.fighter-portrait {
+    height: 95px;
+    position: relative;
+    display: grid;
+    place-items: center;
+    margin-bottom: 9px;
+    background:
+        radial-gradient(circle at 50% 40%, #53697d, #1b2937 75%);
+    overflow: hidden;
+}
+
+.fighter-portrait::before {
+    content: "";
+    position: absolute;
+    top: 12px;
+    width: 37px;
+    height: 39px;
+    border-radius: 50%;
+    background: var(--skin, #b87e60);
+    border: 4px solid #172331;
+}
+
+.fighter-portrait::after {
+    content: "";
+    position: absolute;
+    top: 51px;
+    width: 65px;
+    height: 50px;
+    background: var(--kit, #344f68);
+    clip-path: polygon(20% 0, 80% 0, 100% 100%, 0 100%);
+}
+
+.fighter-preview {
+    height: 190px;
+    display: grid;
+    place-items: center;
+    background:
+        radial-gradient(circle at center, #42586e, #152231 75%);
+    margin-bottom: 18px;
+    border: 1px solid #34495d;
+}
+
+.preview-placeholder {
+    color: #8b9aaa;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+}
+
+.fighter-information h2 {
+    font-size: 29px;
+    font-weight: 900;
+}
+
+.fighter-information > p {
+    color: var(--lime);
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    margin: 5px 0;
+}
+
+.stat {
+    margin-top: 15px;
+}
+
+.stat > span {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    color: #b2bfcb;
+}
+
+.stat-bar {
+    height: 6px;
+    background: #263646;
+    margin-top: 5px;
+    overflow: hidden;
+}
+
+.stat-bar i {
+    display: block;
+    height: 100%;
+    width: 0%;
+    background: var(--lime);
+    transition: width 0.3s ease;
+}
+
+.match-options {
+    margin-top: 25px;
+}
+
+.match-options label,
+.settings-panel label {
+    display: grid;
+    gap: 7px;
+    margin-bottom: 17px;
+    color: #aebdcb;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+}
+
+select,
+input[type="range"] {
+    width: 100%;
+}
+
+select {
+    background: #0a1119;
+    color: white;
+    border: 1px solid #304253;
+    padding: 12px;
+}
+
+input[type="range"] {
+    accent-color: var(--lime);
+}
+
+.full-width {
+    width: 100%;
+    margin-top: 8px;
+}
+
+/* SETTINGS */
+
+.settings-panel {
+    max-width: 570px;
+}
+
+.settings-panel button {
+    margin-top: 15px;
+}
+
+/* FIGHT SCREEN */
+
+#game-screen {
+    position: relative;
+    width: 100%;
+    max-width: none;
+    min-height: calc(100vh - 72px);
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #080d14;
+}
+
+.fight-hud {
+    position: absolute;
+    top: 18px;
+    left: 5%;
+    right: 5%;
+    display: grid;
+    grid-template-columns: 1fr 150px 1fr;
+    align-items: start;
+    gap: 20px;
+    z-index: 3;
+    pointer-events: none;
+}
+
+.hud-fighter {
+    max-width: 370px;
+}
+
+.hud-fighter h3 {
+    font-size: 20px;
+    margin-bottom: 7px;
+    text-transform: uppercase;
+}
+
+.opponent-hud {
+    justify-self: end;
+    text-align: right;
+}
+
+.health-bar,
+.stamina-bar {
+    width: 100%;
+    height: 12px;
+    background: #26323d;
+    border: 1px solid #4c5b68;
+    margin-bottom: 5px;
+    overflow: hidden;
+}
+
+.health-bar div,
+.stamina-bar div {
+    height: 100%;
+    width: 100%;
+    background: var(--lime);
+    transition: width 0.2s;
+}
+
+.opponent-hud .health-bar div {
+    background: var(--red);
+}
+
+.stamina-bar {
+    height: 5px;
+}
+
+.stamina-bar div {
+    background: var(--blue);
+}
+
+.fight-clock {
+    text-align: center;
+}
+
+.fight-clock span,
+.fight-clock small {
+    display: block;
+    color: var(--lime);
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+}
+
+.fight-clock h1 {
+    font-size: 39px;
+    font-weight: 900;
+    line-height: 1;
+    margin: 5px 0;
+    font-variant-numeric: tabular-nums;
+}
+
+#game-container {
+    width: 100%;
+    height: 100%;
+    min-height: 600px;
+    flex: 1;
+    position: relative;
+}
+
+#game-container canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.fight-controls {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 15px 5%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    background: linear-gradient(transparent, #080d14 35%);
+    z-index: 3;
+}
+
+#control-information {
+    color: #a5b2be;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    line-height: 1.7;
+}
+
+.fight-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.fight-actions button {
+    padding: 10px 14px;
+    font-size: 10px;
+}
+
+/* OVERLAY */
+
+#fight-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 8;
+    display: grid;
+    place-items: center;
+    background: #05090ddc;
+    backdrop-filter: blur(8px);
+}
+
+.overlay-panel {
+    width: min(420px, 90%);
+    padding: 35px;
+    text-align: center;
+    background: #121d29;
+    border: 1px solid #42566a;
+}
+
+.overlay-panel h1 {
+    font-size: 50px;
+    margin: 10px 0;
+}
+
+.overlay-panel p:not(.eyebrow) {
+    color: #9eacba;
+    margin-bottom: 20px;
+    line-height: 1.5;
+}
+
+.overlay-panel button {
+    width: 100%;
+    margin-top: 8px;
+}
+
+/* GRAPPLING INTERFACE */
+
+#grappling-interface {
+    position: absolute;
+    z-index: 5;
+    bottom: 85px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(480px, 90%);
+    padding: 18px;
+    text-align: center;
+    background: #101c29ee;
+    border: 1px solid var(--lime);
+}
+
+#grappling-interface h2 {
+    color: var(--lime);
+    font-size: 24px;
+}
+
+#grappling-interface p {
+    color: #aab8c5;
+    margin: 8px 0 15px;
+}
+
+#grappling-options {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+}
+
+#grappling-options button {
+    font-size: 10px;
+    padding: 10px;
+}
+
+/* FIGHT MESSAGE */
+
+#fight-message {
+    position: absolute;
+    z-index: 6;
+    top: 34%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: clamp(25px, 5vw, 48px);
+    font-weight: 900;
+    color: var(--lime);
+    text-shadow: 0 3px 15px #000;
+    pointer-events: none;
+    text-align: center;
+}
+
+/* SCROLLBARS */
+
+::-webkit-scrollbar {
+    width: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: #101925;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #405366;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 950px) {
+    .hero {
+        grid-template-columns: 1fr;
+        min-height: auto;
+        padding-top: 55px;
+    }
+
+    .hero-visual {
+        height: 400px;
+    }
+
+    .selection-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .fighter-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .fighter-details {
+        max-width: none;
+    }
+}
+
+@media (max-width: 600px) {
+    .topbar {
+        height: 62px;
+        padding: 0 4%;
+    }
+
+    .screen {
+        padding: 25px 4%;
+    }
+
+    .hero-content h1 {
+        font-size: 76px;
+    }
+
+    .hero-visual {
+        height: 310px;
+    }
+
+    .screen-header h1 {
+        font-size: 30px;
+    }
+
+    .fighter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .fight-hud {
+        left: 3%;
+        right: 3%;
+        grid-template-columns: 1fr 90px 1fr;
+        gap: 8px;
+    }
+
+    .fight-clock h1 {
+        font-size: 27px;
+    }
+
+    .hud-fighter h3 {
+        font-size: 13px;
+    }
+
+    .fight-controls {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 10px 4%;
+    }
+
+    .fight-actions {
+        justify-content: center;
+    }
+
+    #control-information {
+        text-align: center;
+        font-size: 9px;
+    }
+}
