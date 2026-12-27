@@ -1,623 +1,216 @@
-
 import * as THREE from "three";
 
-// =====================================
-// GAME VARIABLES
-// =====================================
+import { Arena } from "./arena.js";
+import { FightCamera } from "./camera.js";
+import { GameRenderer } from "./renderer.js";
+import { ControlsManager } from "./controls.js";
+import { Fighter } from "./fighter.js";
+import { MatchManager } from "./match.js";
+import { GameUI } from "./ui.js";
+import { EffectsManager } from "./effects.js";
+import { AudioManager } from "./audio.js";
 
-let scene;
-let camera;
-let renderer;
-let animationId;
+import {
+  registerCombatant,
+  getCombatant,
+  executeMove,
+  setBlocking,
+  regenerateStamina,
+  resetCombat
+} from "./combat.js";
 
-let fighter1;
-let fighter2;
+export function startGame(config = {}) {
+  const container = document.getElementById("game-container");
 
-let gameRunning = false;
-let gamePaused = false;
+  if (!container) {
+    console.error("Game container not found.");
+    return null;
+  }
 
-let clock;
+  let running = true;
+  let paused = false;
+  let previousTime = 0;
 
-// =====================================
-// CREATE ARENA
-// =====================================
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x10131a);
 
-function createArena() {
+  const camera = new THREE.PerspectiveCamera(
+    50,
+    container.clientWidth / container.clientHeight,
+    0.1,
+    100
+  );
 
-    const floorGeometry = new THREE.CylinderGeometry(
-        8, 8, 0.3, 8
-    );
+  const renderer = new GameRenderer(
+    container,
+    config.graphics || "high"
+  );
 
-    const floorMaterial = new THREE.MeshStandardMaterial({
-        color: 0x252a35,
-        roughness: 0.8
-    });
+  const arena = new Arena(scene);
 
-    const floor = new THREE.Mesh(
-        floorGeometry,
-        floorMaterial
-    );
+  const fightCamera = new FightCamera(camera);
+  const effects = new EffectsManager(scene, camera);
+  const controls = new ControlsManager();
+  const audio = new AudioManager();
+  const ui = new GameUI();
 
-    floor.position.y = -0.15;
-    scene.add(floor);
+  const player1 = new Fighter(scene, {
+    id: "player1",
+    color: 0x2678db
+  });
 
-    // Octagon canvas
+  const player2 = new Fighter(scene, {
+    id: "player2",
+    color: 0xd83c3c
+  });
 
-    const canvasGeometry = new THREE.CircleGeometry(
-        7.7, 8
-    );
+  player1.setPosition(-2, 0, 0);
+  player2.setPosition(2, 0, 0);
 
-    const canvasMaterial = new THREE.MeshStandardMaterial({
-        color: 0x343c4c,
-        roughness: 0.9
-    });
+  registerCombatant("player1");
+  registerCombatant("player2");
 
-    const canvas = new THREE.Mesh(
-        canvasGeometry,
-        canvasMaterial
-    );
+  const match = new MatchManager({
+    player1Id: "player1",
+    player2Id: "player2",
+    rounds: config.rounds || 3,
 
-    canvas.rotation.x = -Math.PI / 2;
-    canvas.position.y = 0.02;
+    onUpdate(state) {
+      ui.update(
+        state,
+        getCombatant("player1"),
+        getCombatant("player2")
+      );
+    },
 
-    scene.add(canvas);
+    onMatchEnd(result) {
+      ui.showWinner(
+        result.winner === "player1"
+          ? config.player1?.name || "Player 1"
+          : result.winner === "player2"
+            ? config.player2?.name || "Player 2"
+            : null
+      );
 
-    // Center logo
+      audio.playWinner();
+    }
+  });
 
-    const centerGeometry = new THREE.RingGeometry(
-        1.5, 1.65, 64
-    );
+  function handlePlayerInput(id, input, opponent) {
+    const fighter = id === "player1" ? player1 : player2;
 
-    const centerMaterial = new THREE.MeshBasicMaterial({
-        color: 0xd8a52c,
-        side: THREE.DoubleSide
-    });
+    const movement = new THREE.Vector3();
 
-    const center = new THREE.Mesh(
-        centerGeometry,
-        centerMaterial
-    );
+    if (input.up) movement.z -= 1;
+    if (input.down) movement.z += 1;
+    if (input.left) movement.x -= 1;
+    if (input.right) movement.x += 1;
 
-    center.rotation.x = -Math.PI / 2;
-    center.position.y = 0.04;
-
-    scene.add(center);
-
-    // Arena boundary
-
-    const boundaryGeometry = new THREE.RingGeometry(
-        7.5, 7.65, 8
-    );
-
-    const boundaryMaterial = new THREE.MeshBasicMaterial({
-        color: 0xc99b37,
-        side: THREE.DoubleSide
-    });
-
-    const boundary = new THREE.Mesh(
-        boundaryGeometry,
-        boundaryMaterial
-    );
-
-    boundary.rotation.x = -Math.PI / 2;
-    boundary.position.y = 0.05;
-
-    scene.add(boundary);
-
-    // Fence posts
-
-    for (let i = 0; i < 8; i++) {
-
-        const angle = (i / 8) * Math.PI * 2;
-
-        const post = new THREE.Mesh(
-            new THREE.CylinderGeometry(
-                0.09, 0.09, 3.5, 12
-            ),
-            new THREE.MeshStandardMaterial({
-                color: 0x171b24
-            })
-        );
-
-        post.position.set(
-            Math.cos(angle) * 7.8,
-            1.75,
-            Math.sin(angle) * 7.8
-        );
-
-        scene.add(post);
-
+    if (movement.length() > 0) {
+      movement.normalize();
+      fighter.move(movement, 4);
     }
 
-    // Fence panels
+    fighter.faceOpponent(opponent);
 
-    for (let i = 0; i < 8; i++) {
+    setBlocking(id, input.block);
 
-        const angle = (i / 8) * Math.PI * 2;
-
-        const panel = new THREE.Mesh(
-            new THREE.BoxGeometry(5.9, 3.5, 0.035),
-            new THREE.MeshStandardMaterial({
-                color: 0x293343,
-                transparent: true,
-                opacity: 0.65
-            })
-        );
-
-        panel.position.set(
-            Math.cos(angle + Math.PI / 8) * 7.8,
-            1.75,
-            Math.sin(angle + Math.PI / 8) * 7.8
-        );
-
-        panel.rotation.y = -angle;
-
-        scene.add(panel);
-
+    if (input.jab) {
+      executeMove(id, opponent.id, "jab", {
+        attackerObject: fighter,
+        defenderObject: opponent
+      });
     }
 
-}
-
-
-// =====================================
-// LIGHTING
-// =====================================
-
-function createLighting() {
-
-    const ambient = new THREE.AmbientLight(
-        0xffffff,
-        1.5
-    );
-
-    scene.add(ambient);
-
-    const mainLight = new THREE.DirectionalLight(
-        0xffffff,
-        2
-    );
-
-    mainLight.position.set(5, 12, 8);
-    scene.add(mainLight);
-
-    const backLight = new THREE.PointLight(
-        0x477bff,
-        25,
-        25
-    );
-
-    backLight.position.set(-7, 7, -6);
-    scene.add(backLight);
-
-}
-
-
-// =====================================
-// CREATE FIGHTER MODEL
-// =====================================
-
-function createFighter(fighter, position) {
-
-    const group = new THREE.Group();
-
-    const skinMaterial = new THREE.MeshStandardMaterial({
-        color: fighter.skin
-    });
-
-    const kitMaterial = new THREE.MeshStandardMaterial({
-        color: fighter.kit
-    });
-
-    const darkMaterial = new THREE.MeshStandardMaterial({
-        color: 0x202027
-    });
-
-    // Body
-
-    const body = new THREE.Mesh(
-        new THREE.CapsuleGeometry(0.42, 0.75, 5, 12),
-        skinMaterial
-    );
-
-    body.position.y = 1.45;
-    group.add(body);
-
-    // Head
-
-    const head = new THREE.Mesh(
-        new THREE.SphereGeometry(0.3, 24, 24),
-        skinMaterial
-    );
-
-    head.position.y = 2.3;
-    group.add(head);
-
-    // Hair
-
-    const hair = new THREE.Mesh(
-        new THREE.SphereGeometry(0.305, 20, 16),
-        new THREE.MeshStandardMaterial({
-            color: fighter.hair
-        })
-    );
-
-    hair.scale.set(1, 0.45, 1);
-    hair.position.y = 2.48;
-    group.add(hair);
-
-    // Shorts
-
-    const shorts = new THREE.Mesh(
-        new THREE.BoxGeometry(0.8, 0.42, 0.55),
-        kitMaterial
-    );
-
-    shorts.position.y = 0.88;
-    group.add(shorts);
-
-    // Arms
-
-    const armGeometry = new THREE.CapsuleGeometry(
-        0.13, 0.55, 4, 8
-    );
-
-    const leftArm = new THREE.Mesh(
-        armGeometry,
-        skinMaterial
-    );
-
-    leftArm.position.set(-0.52, 1.55, 0);
-    leftArm.rotation.z = -0.25;
-    group.add(leftArm);
-
-    const rightArm = new THREE.Mesh(
-        armGeometry,
-        skinMaterial
-    );
-
-    rightArm.position.set(0.52, 1.55, 0);
-    rightArm.rotation.z = 0.25;
-    group.add(rightArm);
-
-    // Gloves
-
-    const gloveGeometry = new THREE.SphereGeometry(
-        0.17, 16, 16
-    );
-
-    const leftGlove = new THREE.Mesh(
-        gloveGeometry,
-        darkMaterial
-    );
-
-    leftGlove.position.set(-0.57, 1.2, 0.05);
-    group.add(leftGlove);
-
-    const rightGlove = new THREE.Mesh(
-        gloveGeometry,
-        darkMaterial
-    );
-
-    rightGlove.position.set(0.57, 1.2, 0.05);
-    group.add(rightGlove);
-
-    // Legs
-
-    const legGeometry = new THREE.CapsuleGeometry(
-        0.17, 0.65, 4, 8
-    );
-
-    const leftLeg = new THREE.Mesh(
-        legGeometry,
-        skinMaterial
-    );
-
-    leftLeg.position.set(-0.22, 0.4, 0);
-    group.add(leftLeg);
-
-    const rightLeg = new THREE.Mesh(
-        legGeometry,
-        skinMaterial
-    );
-
-    rightLeg.position.set(0.22, 0.4, 0);
-    group.add(rightLeg);
-
-    // Feet
-
-    const footGeometry = new THREE.BoxGeometry(
-        0.28, 0.14, 0.48
-    );
-
-    const leftFoot = new THREE.Mesh(
-        footGeometry,
-        darkMaterial
-    );
-
-    leftFoot.position.set(-0.22, 0.08, 0.1);
-    group.add(leftFoot);
-
-    const rightFoot = new THREE.Mesh(
-        footGeometry,
-        darkMaterial
-    );
-
-    rightFoot.position.set(0.22, 0.08, 0.1);
-    group.add(rightFoot);
-
-    group.position.copy(position);
-
-    group.userData.fighter = fighter;
-
-    scene.add(group);
-
-    return group;
-
-}
-
-
-// =====================================
-// CREATE CAMERA
-// =====================================
-
-function createCamera() {
-
-    camera = new THREE.PerspectiveCamera(
-        45,
-        window.innerWidth / window.innerHeight,
-        0.1,
-        100
-    );
-
-    camera.position.set(0, 7, 13);
-
-    camera.lookAt(0, 1, 0);
-
-}
-
-
-// =====================================
-// CREATE GAME
-// =====================================
-
-function createScene() {
-
-    scene = new THREE.Scene();
-
-    scene.background = new THREE.Color(0x10131c);
-
-    scene.fog = new THREE.Fog(
-        0x10131c,
-        18,
-        40
-    );
-
-    createCamera();
-    createLighting();
-    createArena();
-
-}
-
-
-// =====================================
-// RESIZE
-// =====================================
-
-function handleResize() {
-
-    if (!camera || !renderer) return;
-
-    const container = document.getElementById(
-        "game-container"
-    );
-
-    if (!container) return;
-
-    const width = container.clientWidth;
-    const height = container.clientHeight || 500;
-
-    camera.aspect = width / height;
-    camera.updateProjectionMatrix();
-
-    renderer.setSize(width, height);
-
-}
-
-
-// =====================================
-// ANIMATION LOOP
-// =====================================
-
-function animate() {
-
-    if (!gameRunning) return;
-
-    animationId = requestAnimationFrame(animate);
-
-    if (gamePaused) return;
-
-    const elapsed = clock.getElapsedTime();
-
-    // Subtle idle movement
-
-    if (fighter1) {
-        fighter1.position.y =
-            Math.abs(Math.sin(elapsed * 2)) * 0.035;
-
-        fighter1.rotation.y =
-            Math.sin(elapsed) * 0.04;
+    if (input.kick) {
+      executeMove(id, opponent.id, "frontKick", {
+        attackerObject: fighter,
+        defenderObject: opponent
+      });
     }
 
-    if (fighter2) {
-        fighter2.position.y =
-            Math.abs(Math.sin(elapsed * 2 + 1)) * 0.035;
-
-        fighter2.rotation.y =
-            Math.PI + Math.sin(elapsed) * 0.04;
+    if (input.attack) {
+      executeMove(id, opponent.id, "cross", {
+        attackerObject: fighter,
+        defenderObject: opponent
+      });
     }
+  }
+
+  function update(deltaTime) {
+    if (!running || paused) return;
+
+    const input1 = controls.getPlayer1Input();
+    const input2 = config.mode === "local"
+      ? controls.getPlayer2Input()
+      : null;
+
+    handlePlayerInput("player1", input1, player2);
+
+    if (input2) {
+      handlePlayerInput("player2", input2, player1);
+    }
+
+    player1.update(deltaTime);
+    player2.update(deltaTime);
+
+    fightCamera.update(player1, player2, deltaTime);
+    effects.update(deltaTime);
+    match.update(deltaTime);
+
+    regenerateStamina("player1", deltaTime * 5);
+    regenerateStamina("player2", deltaTime * 5);
 
     renderer.render(scene, camera);
+  }
 
-}
+  function animate(time) {
+    if (!running) return;
 
-
-// =====================================
-// START GAME
-// =====================================
-
-export function startGame(config) {
-
-    stopGame();
-
-    const container = document.getElementById(
-        "game-container"
+    const deltaTime = Math.min(
+      (time - previousTime) / 1000 || 0,
+      0.05
     );
 
-    if (!container) {
-        console.error("Game container not found.");
-        return null;
+    previousTime = time;
+
+    update(deltaTime);
+    requestAnimationFrame(animate);
+  }
+
+  match.start();
+  audio.initialise();
+  requestAnimationFrame(animate);
+
+  return {
+    pauseGame() {
+      paused = true;
+      controls.disable();
+      match.pause();
+      ui.showPause();
+    },
+
+    resumeGame() {
+      paused = false;
+      controls.enable();
+      match.resume();
+      ui.hidePause();
+      previousTime = performance.now();
+    },
+
+    stopGame() {
+      running = false;
+
+      controls.destroy();
+      audio.stop();
+      effects.clear();
+      arena.destroy();
+
+      player1.destroy();
+      player2.destroy();
+
+      renderer.destroy();
+      resetCombat();
     }
-
-    container.innerHTML = "";
-
-    createScene();
-
-    renderer = new THREE.WebGLRenderer({
-        antialias: true
-    });
-
-    renderer.setPixelRatio(
-        Math.min(window.devicePixelRatio, 2)
-    );
-
-    renderer.shadowMap.enabled = true;
-
-    renderer.setSize(
-        container.clientWidth,
-        container.clientHeight || 500
-    );
-
-    container.appendChild(renderer.domElement);
-
-    // Fighter starting positions
-
-    fighter1 = createFighter(
-        config.player1,
-        new THREE.Vector3(-2, 0, 0)
-    );
-
-    fighter2 = createFighter(
-        config.player2,
-        new THREE.Vector3(2, 0, 0)
-    );
-
-    fighter1.rotation.y = Math.PI / 2;
-    fighter2.rotation.y = -Math.PI / 2;
-
-    clock = new THREE.Clock();
-
-    gameRunning = true;
-    gamePaused = false;
-
-    window.addEventListener(
-        "resize",
-        handleResize
-    );
-
-    animate();
-
-    console.log(
-        `${config.player1.name} vs ${config.player2.name}`
-    );
-
-    return {
-        pauseGame,
-        resumeGame,
-        stopGame
-    };
-
-}
-
-
-// =====================================
-// PAUSE
-// =====================================
-
-export function pauseGame() {
-
-    gamePaused = true;
-
-}
-
-export function resumeGame() {
-
-    gamePaused = false;
-
-}
-
-
-// =====================================
-// STOP GAME
-// =====================================
-
-export function stopGame() {
-
-    gameRunning = false;
-    gamePaused = false;
-
-    if (animationId) {
-        cancelAnimationFrame(animationId);
-        animationId = null;
-    }
-
-    window.removeEventListener(
-        "resize",
-        handleResize
-    );
-
-    if (renderer) {
-
-        renderer.dispose();
-
-        if (renderer.domElement.parentNode) {
-            renderer.domElement.parentNode.removeChild(
-                renderer.domElement
-            );
-        }
-
-        renderer = null;
-
-    }
-
-    if (scene) {
-
-        scene.traverse(object => {
-
-            if (object.geometry) {
-                object.geometry.dispose();
-            }
-
-            if (object.material) {
-
-                const materials = Array.isArray(
-                    object.material
-                )
-                    ? object.material
-                    : [object.material];
-
-                materials.forEach(material => {
-                    material.dispose();
-                });
-
-            }
-
-        });
-
-        scene = null;
-
-    }
-
-    fighter1 = null;
-    fighter2 = null;
-
+  };
 }
